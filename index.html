@@ -1357,7 +1357,7 @@ button.rl:focus-visible,button.rl2:focus-visible,.tl:focus-visible,.qd:focus-vis
    Le Sheet doit être partagé en lecture « toute personne ayant le lien ».
    Colonnes facultatives, reconnues par leur titre si elles sont ajoutées à l'onglet :
    « Source » (contient « diagnostic » ou non), « Type » / « Type de projet », « Statut ». */
-var CFG={SHEET_ID:"1GGMXj-KPeb1ra6ZevfICjBfOLv10nX6OzZpVivlEmjw",ONGLET:"visites_chantier",CENTRE:[34.68,-1.91],ZOOM:12,CLE_CACHE:"visites-terrain-cache-v95",
+var CFG={SHEET_ID:"1GGMXj-KPeb1ra6ZevfICjBfOLv10nX6OzZpVivlEmjw",ONGLET:"visites_chantier",CENTRE:[34.68,-1.91],ZOOM:12,CLE_CACHE:"visites-terrain-cache-v96",
   /* Second Sheet : relevés du diagnostic du Cabinet (écoles, terrains, points noirs). Il doit lui aussi être partagé en lecture par lien. */
   DIAG:{ACTIF:false, /* ← mettre true pour réafficher les relevés du diagnostic et la distinction Organisme / Diagnostic */
         SHEET_ID:"1ZhXhhmX49lPlvNdfV9Cq5A9xCJh0oVgj9hjsmVTuhk0",GID:"968505826"},
@@ -1610,7 +1610,19 @@ function annexeDe(c){for(var i=0;i<GEO.annexes.length;i++){var a=GEO.annexes[i];
 /* Compléments communs à tous les éléments : annexe et district d'après la position, tranche de budget, texte de recherche. */
 /* Emprise de la préfecture d'Oujda-Angad (avec marge). Une position en dehors est une erreur de saisie. */
 var EMPRISE={s:34.30,n:34.97,o:-2.55,e:-1.70};
+/* Statut absent : déduit des éléments disponibles. Sans aucun indice, il reste « Non renseigné ». */
+function deduireStatut(p){
+  if(p.src!=="org"||p.statut)return;var auj=new Date(),nv=p.visites?p.visites.length:0,s="",m="";
+  if(p.avancement!=null&&p.avancement>=100){s="Achevé";m="avancement à 100 %";}
+  else if(/arr[eê]t|suspendu/i.test((p.evaluation||"")+" "+(p.delai||""))){s="En arrêt";m="arrêt signalé à la dernière visite";}
+  else if(nv){s="En cours";m=nv>1?nv+" visites de chantier":"une visite de chantier";}
+  else if(p.avancement!=null&&p.avancement>0){s="En cours";m="avancement de "+p.avancement+" %";}
+  else if(p.debut&&p.debut>auj){s="Programmé";m="date de début à venir";}
+  else if(p.debut&&p.debut<=auj){s="En cours";m="date de début passée";}
+  if(s){p.statut=s;p.statutDeduit=m;}
+}
 function finaliser(p){
+  deduireStatut(p);
   if(p.coord&&(p.coord[0]<EMPRISE.s||p.coord[0]>EMPRISE.n||p.coord[1]<EMPRISE.o||p.coord[1]>EMPRISE.e)){p.coordHors=p.coord;p.coord=null;if(p.sig&&p.sig.indexOf("nonloc")<0)p.sig.push("nonloc");}
   var a=p.coord?annexeDe(p.coord):null;p.annexe=a?a.name:"";if(a&&!p.district)p.district=GEO.districts[a.d].name;
   if(p.cout===undefined)p.cout=null;p.tranche=tranche(p.cout);if(!p.mod)p.mod="";if(!p.entite)p.entite="";
@@ -2089,7 +2101,7 @@ function dessinerFiche(){
   h+="<div class='cles' style='grid-template-columns:repeat("+T.length+",minmax(0,1fr))'>"+T.join("")+"</div>";
   if(B.consistance)h+="<section class='grp'><h3>Consistance</h3><div class='bloc-txt'>"+esc(B.consistance)+"</div></section>";
   h+=sec("Acteurs",[dd("Maître d'ouvrage",p.mo),dd("Maître d'ouvrage délégué",p.mod),dd("Entreprise",p.entreprise),dd("Maîtrise d'œuvre",(B.moe||[]).join(" · ")),dd("Partenaires",B.partenaires),dd("Entité expéditrice",B.entite),dd("Responsable du suivi",p.responsable)]);
-  h+=sec("Marché et exécution",[dd("Statut du projet",p.statut),dd("Type",p.type),dd("Cadre référentiel",B.cadre),dd("N° de marché",B.marche),dd("Délai (mois)",B.delai),dd("Date de début",B.debut?fmtDate(B.debut):B.debutTxt),dd("Date de fin",B.fin?fmtDate(B.fin):B.finTxt),dd("Respect du délai",p.delai),dd("Qualité des travaux",p.qualite),dd("État d'exécution",p.evaluation)]);
+  h+=sec("Marché et exécution",[dd("Statut du projet",p.statut?p.statut+(p.statutDeduit?" — déduit ("+p.statutDeduit+"), non saisi dans le Sheet":""):""),dd("Type",p.type),dd("Cadre référentiel",B.cadre),dd("N° de marché",B.marche),dd("Délai (mois)",B.delai),dd("Date de début",B.debut?fmtDate(B.debut):B.debutTxt),dd("Date de fin",B.fin?fmtDate(B.fin):B.finTxt),dd("Respect du délai",p.delai),dd("Qualité des travaux",p.qualite),dd("État d'exécution",p.evaluation)]);
   h+=sec("Localisation",[dd("Commune",p.commune),dd("Annexe",p.annexe),dd("District",p.district),dd("Position",p.coordHors?"Coordonnées saisies hors de la préfecture ("+p.coordHors[0].toFixed(4)+", "+p.coordHors[1].toFixed(4)+") : non reprises sur la carte":"")]);
   if(!p.coord)h+="<div class='tag att' style='height:auto;padding:6px 8px;white-space:normal'>Aucune coordonnée lisible dans les Sheets : le projet n'apparaît pas sur la carte.</div>";
   }
