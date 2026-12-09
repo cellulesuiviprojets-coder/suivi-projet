@@ -1363,7 +1363,7 @@ body.fermee #msg{visibility:visible;position:fixed;inset:0;z-index:5000;display:
    Le Sheet doit être partagé en lecture « toute personne ayant le lien ».
    Colonnes facultatives, reconnues par leur titre si elles sont ajoutées à l'onglet :
    « Source » (contient « diagnostic » ou non), « Type » / « Type de projet », « Statut ». */
-var CFG={SHEET_ID:"1GGMXj-KPeb1ra6ZevfICjBfOLv10nX6OzZpVivlEmjw",ONGLET:"visites_chantier",CENTRE:[34.68,-1.91],ZOOM:12,CLE_CACHE:"visites-terrain-cache-v98",
+var CFG={SHEET_ID:"1GGMXj-KPeb1ra6ZevfICjBfOLv10nX6OzZpVivlEmjw",ONGLET:"visites_chantier",CENTRE:[34.68,-1.91],ZOOM:12,CLE_CACHE:"visites-terrain-cache-v99",
   /* Second Sheet : relevés du diagnostic du Cabinet (écoles, terrains, points noirs). Il doit lui aussi être partagé en lecture par lien. */
   DIAG:{ACTIF:false, /* ← mettre true pour réafficher les relevés du diagnostic et la distinction Organisme / Diagnostic */
         SHEET_ID:"1ZhXhhmX49lPlvNdfV9Cq5A9xCJh0oVgj9hjsmVTuhk0",GID:"968505826"},
@@ -1714,8 +1714,9 @@ function facs(){
 }
 var HORS={src:1,type:1},GRP_ENT={mo:1,mod:1,entreprise:1},ROLES_POP=[["acteur","Tous rôles"],["mo","Maître d’ouvrage"],["mod","MO délégué"],["entreprise","Entreprise"]];
 function nbEnt(){return ROLES_POP.reduce(function(t,r){return t+choisis(r[0]).length;},0);}
-function facsP(){return facs().filter(function(f){return !HORS[f[0]]&&!GRP_ENT[f[0]];}).slice(0,NB_BARRE-3);}
-function facsS(){var a=facs();return a.filter(function(f){return HORS[f[0]];}).concat(a.filter(function(f){return !HORS[f[0]]&&!GRP_ENT[f[0]];}).slice(NB_BARRE-3));}
+function sansEnt(f){return !(VUE_ENT&&f[0]==="acteur");}
+function facsP(){return facs().filter(sansEnt).filter(function(f){return !HORS[f[0]]&&!GRP_ENT[f[0]];}).slice(0,NB_BARRE-3);}
+function facsS(){var a=facs().filter(sansEnt);return a.filter(function(f){return HORS[f[0]];}).concat(a.filter(function(f){return !HORS[f[0]]&&!GRP_ENT[f[0]];}).slice(NB_BARRE-3));}
 function nomVal(k,v){if(k==="statut"&&v===NR)return "Non renseigné";return k==="situ"?SIG[v][0]:k==="cs"?SUIVI[v].nom:k==="src"?(v==="diag"?"Relevé par diagnostic":"Envoyé par l’organisme"):v;}
 function choisis(k){return Object.keys(F.sets[k]||{});}
 /* Filtres dont un projet peut porter plusieurs valeurs. « Entité » réunit MO, MO délégué et entreprise. */
@@ -2345,7 +2346,7 @@ window.addEventListener("resize",fermerSugg);
     return c;
   }
   function dFiltres(){
-    var L=facs().filter(function(f){return !GRP_ENT[f[0]];});
+    var L=facs().filter(sansEnt).filter(function(f){return !GRP_ENT[f[0]];});
     pf.innerHTML="<div class='mbf-t'><b>Filtres</b><button type='button' class='mbm-x' data-x aria-label='Fermer les filtres'>"+svg(IC.x)+"</button></div>"+
       "<div class='mbf-l'>"+L.map(function(f){var r=resume(f[0]);return "<button type='button' data-k='"+esc(f[0])+"'><span class='n'>"+esc(f[0]==="acteur"?"Entité (MO, MO délégué, entreprise)":f[1])+(r.length?"<small>"+esc(r.join(", "))+"</small>":"")+"</span>"+(r.length?"<span class='c'>"+r.length+"</span>":"")+svg(IC.ch,18)+"</button>";}).join("")+"</div>"+
       "<div class='mbf-p'><button type='button' class='raz' data-raz>Tout effacer</button><button type='button' class='ok' data-x>Voir "+VIS.length+" projet"+(VIS.length>1?"s":"")+"</button></div>";
